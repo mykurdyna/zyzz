@@ -1582,11 +1582,19 @@ impl Shadow {
     }
 }
 
-/// CSS text properties zgx draws that React Native has no property for. A lenient zgx
-/// target passes their keywords through for the host to map. A `fontFamily` passes through
-/// too: the family its `fonts` option maps it to, else the CSS list itself, for the host to
-/// choose from.
-const ZGX_KEYWORDS: [&str; 2] = ["textOverflow", "whiteSpace"];
+/// CSS properties zgx draws that React Native has no property or value for. A lenient zgx
+/// target passes their keywords through for the host to map: the text ones to zgx's
+/// `text_wrap` and `text_overflow`, and `overflow` with `overflowX` and `overflowY` whole,
+/// because React Native's `overflow` takes only `hidden` and `visible`, so `auto` and
+/// `scroll` (a scroll view) would be lost. A `fontFamily` passes through too: the family its
+/// `fonts` option maps it to, else the CSS list itself, for the host to choose from.
+const ZGX_KEYWORDS: [&str; 5] = [
+    "overflow",
+    "overflowX",
+    "overflowY",
+    "textOverflow",
+    "whiteSpace",
+];
 
 /// `[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`, case-insensitively, for matrix and scale numbers.
 const MATRIX: Decimal = Decimal {
