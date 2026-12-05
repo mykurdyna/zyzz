@@ -311,6 +311,23 @@ mod compile {
     }
 
     #[test]
+    fn zgx_passes_the_cursor_through_with_its_states() {
+        let styles = define(&data(
+            r#"{"link":{"cursor":"pointer",":disabled":{"cursor":"default"}}}"#,
+        ));
+        let output = style_sheet::compile(
+            &styles,
+            &Options {
+                platform: data(r#""zgx""#),
+                ..Options::default()
+            },
+        )
+        .expect("native styles");
+
+        insta::assert_snapshot!(style(&table(&output, "default", "light"), "link"), @r#"{"cursor":"pointer","disabled":{"cursor":"default"}}"#);
+    }
+
+    #[test]
     fn zgx_resolves_light_dark_to_the_compiled_scheme() {
         let styles = define(&data(
             r#"{"badge":{"backgroundColor":"light-dark(rgb(255 0 0), rgb(0 0 255)) !custom","borderColor":"light-dark(#00ff00, #ffffff)","boxShadow":"0 0 0 1px light-dark(rgb(0 0 0 / 50%), rgb(255 255 255 / 50%)), 0 1px 2px rgb(0 0 0)"}}"#,

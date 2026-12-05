@@ -1592,12 +1592,14 @@ impl Shadow {
 }
 
 /// CSS properties zgx draws that React Native has no property or value for. A lenient zgx
-/// target passes their keywords through for the host to map: the text ones to zgx's
-/// `text_wrap` and `text_overflow`, and `overflow` with `overflowX` and `overflowY` whole,
+/// target passes their keywords through for the host to map: `cursor` to zgx's pointer
+/// shapes, the text ones to zgx's `text_wrap` and `text_overflow`, and `overflow` with
+/// `overflowX` and `overflowY` whole,
 /// because React Native's `overflow` takes only `hidden` and `visible`, so `auto` and
 /// `scroll` (a scroll view) would be lost. A `fontFamily` passes through too: the family its
 /// `fonts` option maps it to, else the CSS list itself, for the host to choose from.
-const ZGX_KEYWORDS: [&str; 5] = [
+const ZGX_KEYWORDS: [&str; 6] = [
+    "cursor",
     "overflow",
     "overflowX",
     "overflowY",
