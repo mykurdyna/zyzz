@@ -309,6 +309,24 @@ mod compile {
 
         insta::assert_snapshot!(error.text(), @r#"["card"]: Selectors, queries, and nested rules are not supported on native."#);
     }
+
+    #[test]
+    fn zgx_resolves_light_dark_to_the_compiled_scheme() {
+        let styles = define(&data(
+            r#"{"badge":{"backgroundColor":"light-dark(rgb(255 0 0), rgb(0 0 255)) !custom","borderColor":"light-dark(#00ff00, #ffffff)","boxShadow":"0 0 0 1px light-dark(rgb(0 0 0 / 50%), rgb(255 255 255 / 50%)), 0 1px 2px rgb(0 0 0)"}}"#,
+        ));
+        let output = style_sheet::compile(
+            &styles,
+            &Options {
+                platform: data(r#""zgx""#),
+                ..Options::default()
+            },
+        )
+        .expect("native styles");
+
+        insta::assert_snapshot!(style(&table(&output, "default", "light"), "badge"), @r##"{"backgroundColor":"#ff0000ff","borderTopColor":"#00ff00","borderRightColor":"#00ff00","borderBottomColor":"#00ff00","borderLeftColor":"#00ff00","boxShadow":[{"offsetX":0,"offsetY":0,"blurRadius":0,"spreadDistance":1,"color":"#00000080","inset":false},{"offsetX":0,"offsetY":1,"blurRadius":2,"spreadDistance":0,"color":"#000000ff","inset":false}]}"##);
+        insta::assert_snapshot!(style(&table(&output, "default", "dark"), "badge"), @r##"{"backgroundColor":"#0000ffff","borderTopColor":"#ffffff","borderRightColor":"#ffffff","borderBottomColor":"#ffffff","borderLeftColor":"#ffffff","boxShadow":[{"offsetX":0,"offsetY":0,"blurRadius":0,"spreadDistance":1,"color":"#ffffff80","inset":false},{"offsetX":0,"offsetY":1,"blurRadius":2,"spreadDistance":0,"color":"#000000ff","inset":false}]}"##);
+    }
 }
 
 mod select {

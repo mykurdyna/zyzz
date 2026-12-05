@@ -270,7 +270,9 @@ pub fn compile(definition: &style::Definition, options: &Options) -> Result<Tabl
             let mut declared: FxHashSet<&str> = FxHashSet::default();
 
             for declaration in &part.declarations {
-                if declaration.value.is_object() {
+                if declaration.value.is_object()
+                    || matches!(&declaration.value, style::Value::String(text) if text.contains(LIGHT_DARK))
+                {
                     scalar = false;
                 }
 
@@ -859,6 +861,13 @@ impl Context<'_> {
                 error.message(),
             )
         })?;
+        let value = match value {
+            Value::String(text) if text.contains(LIGHT_DARK) => {
+                resolution.scheme_independent = false;
+                Value::String(Arc::from(light_dark(&text, self.scheme)))
+            }
+            value => value,
+        };
 
         match property {
             "lineHeight" => {
@@ -1678,6 +1687,53 @@ fn function(text: &str) -> Option<(&str, &str, usize)> {
 
 /// Splits like `split(/,(?![^()]*\))/)`: on commas not followed by a closing parenthesis before
 /// any opening one.
+const LIGHT_DARK: &str = "light-dark(";
+
+/// Replaces each `light-dark(light, dark)` in `input` with the argument for `scheme`, as CSS picks
+/// by the used color scheme, so a color written for both schemes compiles into each scheme's table.
+/// A call missing its comma or closing parenthesis is left as written.
+fn light_dark(input: &str, scheme: ColorScheme) -> String {
+    let mut output = String::with_capacity(input.len());
+    let mut rest = input;
+
+    while let Some(start) = rest.find(LIGHT_DARK) {
+        output.push_str(&rest[..start]);
+
+        let body = &rest[start + LIGHT_DARK.len()..];
+        let mut depth = 0_usize;
+        let mut comma = None;
+        let mut end = None;
+
+        for (index, character) in body.char_indices() {
+            match character {
+                '(' => depth += 1,
+                ')' if depth == 0 => {
+                    end = Some(index);
+                    break;
+                }
+                ')' => depth -= 1,
+                ',' if depth == 0 && comma.is_none() => comma = Some(index),
+                _ => {}
+            }
+        }
+
+        let (Some(comma), Some(end)) = (comma, end) else {
+            output.push_str(&rest[start..]);
+            return output;
+        };
+        let chosen = match scheme {
+            ColorScheme::Light => &body[..comma],
+            ColorScheme::Dark => &body[comma + 1..end],
+        };
+
+        output.push_str(&light_dark(chosen.trim(), scheme));
+        rest = &body[end + 1..];
+    }
+
+    output.push_str(rest);
+    output
+}
+
 fn split_shadows(text: &str) -> Vec<&str> {
     let bytes = text.as_bytes();
     let mut parts = Vec::new();
