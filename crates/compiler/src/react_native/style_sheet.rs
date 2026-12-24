@@ -652,6 +652,21 @@ impl Compiler<'_> {
                     continue;
                 }
 
+                if lenient
+                    && let Some(sides) = auto_margins(
+                        &declaration.property,
+                        &declaration.value,
+                        &self.settings.scalar,
+                        base,
+                    )
+                {
+                    for (side, value) in sides {
+                        output.insert(side, value);
+                    }
+
+                    continue;
+                }
+
                 if lenient && scalar::property(&declaration.property).is_none() {
                     continue;
                 }
@@ -1596,16 +1611,64 @@ impl Shadow {
 /// shapes, the text ones to zgx's `text_wrap` and `text_overflow`, and `overflow` with
 /// `overflowX` and `overflowY` whole,
 /// because React Native's `overflow` takes only `hidden` and `visible`, so `auto` and
-/// `scroll` (a scroll view) would be lost. A `fontFamily` passes through too: the family its
+/// `scroll` (a scroll view) would be lost. `letterSpacing` keeps its unit, since an `em` is
+/// of a font size the host may inherit, and `transition` its list. A `fontFamily` passes through too: the family its
 /// `fonts` option maps it to, else the CSS list itself, for the host to choose from.
-const ZGX_KEYWORDS: [&str; 6] = [
+const ZGX_KEYWORDS: [&str; 9] = [
     "cursor",
+    "fontVariantNumeric",
+    "letterSpacing",
     "overflow",
     "overflowX",
     "overflowY",
     "textOverflow",
+    "transition",
     "whiteSpace",
 ];
+
+const MARGINS: [&str; 4] = ["marginTop", "marginRight", "marginBottom", "marginLeft"];
+
+/// The sides a `margin` with an `auto` in it sets, which React Native's shorthand refuses and
+/// zgx draws, or `None` for a margin the plain conversion takes.
+fn auto_margins(
+    property: &str,
+    value: &style::Value,
+    options: &scalar::Options,
+    path: &[Arc<str>],
+) -> Option<Vec<(&'static str, Data)>> {
+    let style::Value::String(value) = value else {
+        return None;
+    };
+    let value = value.trim_end_matches("!custom").trim();
+    let parts: Vec<&str> = value.split_whitespace().collect();
+
+    if !parts.contains(&"auto") {
+        return None;
+    }
+
+    let side = |part: &str| {
+        if part == "auto" {
+            return Some(Data::String(Arc::from("auto")));
+        }
+
+        length(&Value::String(Arc::from(part)), options, true, path)
+            .ok()
+            .map(Data::Number)
+    };
+
+    if property == "margin" {
+        let sides = parts
+            .iter()
+            .map(|part| side(part))
+            .collect::<Option<Vec<_>>>()?;
+
+        return Some(MARGINS.into_iter().zip(box_sides(&sides)?).collect());
+    }
+
+    let name = MARGINS.into_iter().find(|name| *name == property)?;
+
+    Some(vec![(name, side(parts[0])?)])
+}
 
 /// `[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`, case-insensitively, for matrix and scale numbers.
 const MATRIX: Decimal = Decimal {

@@ -328,6 +328,24 @@ mod compile {
     }
 
     #[test]
+    fn zgx_keeps_what_its_host_reads_and_react_native_has_no_value_for() {
+        let styles = define(&data(
+            r#"{"total":{"fontVariantNumeric":"tabular-nums","letterSpacing":"-0.025em","margin":"0 auto","transition":"opacity 150ms ease"},"end":{"marginLeft":"auto"}}"#,
+        ));
+        let output = style_sheet::compile(
+            &styles,
+            &Options {
+                platform: data(r#""zgx""#),
+                ..Options::default()
+            },
+        )
+        .expect("native styles");
+
+        insta::assert_snapshot!(style(&table(&output, "default", "light"), "total"), @r#"{"fontVariantNumeric":"tabular-nums","letterSpacing":"-0.025em","marginTop":0,"marginRight":"auto","marginBottom":0,"marginLeft":"auto","transition":"opacity 150ms ease"}"#);
+        insta::assert_snapshot!(style(&table(&output, "default", "light"), "end"), @r#"{"marginLeft":"auto"}"#);
+    }
+
+    #[test]
     fn zgx_resolves_light_dark_to_the_compiled_scheme() {
         let styles = define(&data(
             r#"{"badge":{"backgroundColor":"light-dark(rgb(255 0 0), rgb(0 0 255)) !custom","borderColor":"light-dark(#00ff00, #ffffff)","boxShadow":"0 0 0 1px light-dark(rgb(0 0 0 / 50%), rgb(255 255 255 / 50%)), 0 1px 2px rgb(0 0 0)"}}"#,
